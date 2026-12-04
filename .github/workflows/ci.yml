@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release (gcc, OpenMP)
+            cxx: g++
+            flags: ""
+            cmake: -DCMAKE_BUILD_TYPE=Release -DTINYINFER_NATIVE=OFF
+          - name: release (clang, no OpenMP)
+            cxx: clang++
+            flags: ""
+            cmake: -DCMAKE_BUILD_TYPE=Release -DTINYINFER_NATIVE=OFF -DTINYINFER_OPENMP=OFF
+          - name: address + undefined-behaviour sanitizers
+            cxx: g++
+            flags: -fsanitize=address,undefined -fno-omit-frame-pointer
+            cmake: -DCMAKE_BUILD_TYPE=Debug -DTINYINFER_OPENMP=OFF
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Ninja ${{ matrix.cmake }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_CXX_FLAGS="-Werror ${{ matrix.flags }}"
+        env:
+          CMAKE_GENERATOR: Ninja
+      - name: Build
+        run: cmake --build build
+      - name: Test against PyTorch reference outputs
+        run: ctest --test-dir build --output-on-failure
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+      - name: Model loads
+        run: ./build/tinyinfer info --model models/mnist_cnn.tinf

@@ -1,0 +1,6 @@
+.venv/
+build*/
+__pycache__/
+data/
+.cache/
+compile_commands.json

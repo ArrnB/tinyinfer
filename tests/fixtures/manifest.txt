@@ -1,0 +1,13 @@
+conv_k3_s1_p1
+conv_k5_s2_p0
+conv_k1
+conv_k3_s2_p2
+batchnorm
+relu
+maxpool_k2
+maxpool_k3_s2_odd
+linear
+linear_relu_linear
+conv_bn_relu_pool
+random_full_net
+trained_mnist_64
